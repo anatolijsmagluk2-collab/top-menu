@@ -17,7 +17,7 @@ input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0
 .btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;text-decoration:none;text-align:center}
 .w{background:#fff;color:#000}.g{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
 .num{background:#000;padding:10px;border-radius:8px;font-family:monospace;font-size:16px;text-align:center;margin:8px 0;border:1px dashed rgba(255,255,255,.4);user-select:all}
-.code-box{background:#fff;color:#000;padding:8px;border-radius:8px;font-family:monospace;font-size:18px;font-weight:800;text-align:center;margin:8px 0;user-select:all}
+.code-box{background:#fff;color:#000;padding:10px;border-radius:8px;font-family:monospace;font-size:13px;font-weight:800;text-align:center;margin:8px 0;user-select:all;word-break:break-all}
 </style>
 </head>
 <body>
@@ -34,12 +34,11 @@ input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0
   </div>
   <div class="pay" id="pb">
     <b>💳 Оплата на карту:</b><br>
-    • Товар: <b id="pt"></b> | Сумма: <b id="ps"></b><br>
-    • Кошелёк: <small id="pw"></small>
+    • Товар: <b id="pt"></b> | Сумма: <b id="ps"></b>
     <div class="num">4441 1110 0114 4538</div>
-    <small>🔑 <b>Ваш код заказа (нажмите для копирования):</b></small>
+    <small>🔑 <b>Ваш код заказа (нажмите и скопируйте):</b></small>
     <div class="code-box" id="ocode"></div>
-    <small>📸 Оплатите, закройте меню, отправьте <b>скрин чека боту в ЛС</b> и укажите этот код.</small>
+    <small>📸 Оплатите, закройте меню, отправьте <b>скрин чека боту в ЛС</b> и вставьте этот код.</small>
   </div>
   <button type="button" class="btn w" id="bt">💎 Купить TON</button>
   <a class="btn g" href="https://t.me" target="_blank">📢 Более про нас</a>
@@ -48,29 +47,19 @@ input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const am = document.getElementById('am'), wl = document.getElementById('wl'), bt = document.getElementById('bt');
-const BOT_TOKEN = "9268455371:AAFsVjZFpYQhqa53JBv87hh4BLQDRNS8aHc";
-const ADMIN_ID = 7948078079;
 
 bt.onclick = () => {
   const a = parseFloat(am.value), w = wl.value.trim();
   if (!a || a <= 0) { bt.innerText = '⚠️ Введите количество TON!'; return; }
   if (!w) { bt.innerText = '⚠️ Введите кошелёк!'; return; }
   const t = (a * 47).toFixed(2);
-  const code = 'T' + Math.floor(1000 + Math.random() * 9000);
+  const code = 'TON_' + a + '_' + t + '_' + w;
 
   document.getElementById('pt').innerText = a + ' TON';
   document.getElementById('ps').innerText = t + ' грн';
-  document.getElementById('pw').innerText = w;
   document.getElementById('ocode').innerText = code;
   document.getElementById('pb').style.display = 'block';
   bt.style.display = 'none';
-
-  const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {id: 'неизвестен', username: ''};
-  const msg = `🆕 Создан заказ TON [${code}]\n• Покупатель: ${u.id} (@${u.username || 'нет'})\n• Количество: ${a} TON\n• Сумма: ${t} грн\n• Кошелёк: ${w}`;
-  fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({chat_id: ADMIN_ID, text: msg})
-  }).catch(()=>{});
 };
 </script>
 </body>
