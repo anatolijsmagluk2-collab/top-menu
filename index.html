@@ -5,7 +5,7 @@
 <script src="https://telegram.org"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-body{background:#060608;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden;position:relative}
+body{background:#060608;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;overflow-x:hidden;position:relative}
 .bg-shapes{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .shape{position:absolute;background:rgba(255,255,255,.32);filter:blur(14px)}
 .top-wave{width:130%;height:190px;top:-40px;left:-15%;border-radius:35% 65% 58% 42% / 45% 38% 62% 55%;animation:w1 8s infinite alternate ease-in-out}
@@ -28,12 +28,13 @@ input:focus{border-color:#fff;box-shadow:0 0 15px rgba(255,255,255,.3)}
 .btn{position:relative;overflow:hidden;display:block;width:100%;padding:15px;border-radius:14px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px;text-decoration:none;text-align:center;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,background .25s ease}
 .btn:hover{transform:scale(1.04)}
 .btn:active{transform:scale(.96)}
+.btn-sm{padding:10px;font-size:13px;border-radius:11px;margin:6px 0 12px}
 .w{background:#fff;color:#050507;box-shadow:0 4px 22px rgba(255,255,255,.35)}
 .w:hover{box-shadow:0 6px 32px rgba(255,255,255,.7)}
 .g{background:rgba(10,10,14,.8);color:#fff;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(12px)}
 .g:hover{background:rgba(255,255,255,.18);border-color:#fff;box-shadow:0 0 22px rgba(255,255,255,.25)}
-.num{background:rgba(0,0,0,.85);padding:11px;border-radius:10px;font-family:monospace;font-size:16px;text-align:center;margin:8px 0;border:1px dashed rgba(255,255,255,.5);user-select:all}
-.code-box{background:#fff;color:#050507;padding:11px;border-radius:10px;font-family:monospace;font-size:13px;font-weight:800;text-align:center;margin:8px 0;user-select:all;word-break:break-all}
+.num{background:rgba(0,0,0,.85);padding:11px;border-radius:10px;font-family:monospace;font-size:16px;text-align:center;margin-top:8px;border:1px dashed rgba(255,255,255,.5);user-select:all}
+.code-box{background:#fff;color:#050507;padding:11px;border-radius:10px;font-family:monospace;font-size:13px;font-weight:800;text-align:center;margin-top:6px;user-select:all;word-break:break-all}
 </style>
 </head>
 <body>
@@ -57,8 +58,10 @@ input:focus{border-color:#fff;box-shadow:0 0 15px rgba(255,255,255,.3)}
     <b>💳 Оплата на карту:</b><br>
     • Товар: <b id="pt"></b> | Сумма: <b id="ps"></b>
     <div class="num">4441 1110 0114 4538</div>
-    <small>🔑 <b>Ваш код заказа (нажмите и скопируйте):</b></small>
+    <button type="button" class="btn g btn-sm" id="cpCard">📋 Скопировать карту</button>
+    <small>🔑 <b>Ваш код заказа:</b></small>
     <div class="code-box" id="ocode"></div>
+    <button type="button" class="btn w btn-sm" id="cpCode">📋 Скопировать код заказа</button>
     <small style="display:block;line-height:1.4">📸 Оплатите, закройте меню, отправьте <b>скрин чека боту в ЛС</b> и вставьте этот код.</small>
   </div>
   <button type="button" class="btn w" id="bt">💎 Купить TON</button>
@@ -68,6 +71,21 @@ input:focus{border-color:#fff;box-shadow:0 0 15px rgba(255,255,255,.3)}
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const am = document.getElementById('am'), wl = document.getElementById('wl'), bt = document.getElementById('bt');
+
+function copyText(text, btn, defaultText) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(()=>{});
+  } else {
+    const t = document.createElement('textarea'); t.value = text;
+    document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t);
+  }
+  btn.innerText = '✅ Скопировано!';
+  setTimeout(() => { btn.innerText = defaultText; }, 2000);
+}
+
+document.getElementById('cpCard').onclick = function() {
+  copyText('4441 1110 0114 4538', this, '📋 Скопировать карту');
+};
 
 bt.onclick = () => {
   const a = parseFloat(am.value), w = wl.value.trim();
@@ -81,6 +99,10 @@ bt.onclick = () => {
   document.getElementById('ocode').innerText = code;
   document.getElementById('pb').style.display = 'block';
   bt.style.display = 'none';
+
+  document.getElementById('cpCode').onclick = function() {
+    copyText(code, this, '📋 Скопировать код заказа');
+  };
 };
 </script>
 </body>
