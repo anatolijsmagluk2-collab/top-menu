@@ -1,29 +1,70 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <script src="https://telegram.org"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}body{background:#070709;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;overflow-x:hidden}
-.blob{position:fixed;width:250px;height:250px;background:#fff;border-radius:50%;filter:blur(70px);opacity:.15;animation:fl 7s infinite alternate;pointer-events:none}.b1{top:-40px;left:-50px}.b2{bottom:-40px;right:-50px}@keyframes fl{to{transform:translate(25px,-25px) scale(1.15)}}
-.box{position:relative;z-index:1;width:100%;max-width:380px;text-align:center}.rate{display:inline-block;margin:8px 0 14px;padding:6px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:20px;font-size:13px}
-.card,.pay{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:16px;margin-bottom:12px;text-align:left}.pay{display:none;border-color:#fff}
-input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#000;border:1px solid rgba(255,255,255,.25);color:#fff;font-size:16px;outline:none}.row{display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);font-weight:700}
-.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;text-decoration:none}.w{background:#fff;color:#000}.g{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
-.num{background:#000;padding:10px;border-radius:8px;font-family:monospace;font-size:16px;text-align:center;margin:8px 0;border:1px dashed rgba(255,255,255,.4);user-select:all}
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body{background:#070709;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{width:100%;max-width:380px;text-align:center}
+.rate{display:inline-block;margin:8px 0 14px;padding:6px 14px;background:#18181b;border:1px solid #3f3f46;border-radius:20px;font-size:13px}
+.card,.pay{background:#121215;border:1px solid #27272a;border-radius:16px;padding:16px;margin-bottom:12px;text-align:left}
+.pay{display:none;border-color:#fff}
+input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#000;border:1px solid #3f3f46;color:#fff;font-size:16px}
+.row{display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid #27272a;font-weight:700}
+.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;text-decoration:none;text-align:center}
+.w{background:#fff;color:#000}.g{background:#18181b;color:#fff;border:1px solid #3f3f46}
+.num{background:#000;padding:10px;border-radius:8px;font-family:monospace;font-size:16px;text-align:center;margin:8px 0;border:1px dashed #71717a;user-select:all}
+#err{color:#f87171;font-size:13px;margin-bottom:10px;display:none}
 </style>
 </head>
 <body>
-<div class="blob b1"></div><div class="blob b2"></div>
 <div class="box">
   <h2>💎 TON EXCHANGE</h2><div class="rate">Курс: 1 TON = 47.00 грн</div>
-  <div class="card"><small>КОЛИЧЕСТВО TON</small><input type="number" id="am" placeholder="Например: 5" oninput="pr.innerText=((+am.value||0)*47).toFixed(2)+' грн'"><small>ВАШ TON-КОШЕЛЁК</small><input type="text" id="wl" placeholder="UQ... или EQ..."><div class="row"><span>К оплате:</span><span id="pr">0.00 грн</span></div></div>
-  <div class="pay" id="pb"><b>💳 Оплата на карту:</b><br>• Сумма: <b id="ps"></b> (<span id="pt"></span> TON)<br>• Кошелёк: <small id="pw"></small><div class="num">4441 1110 0114 4538</div><button type="button" class="btn g" style="padding:10px" onclick="navigator.clipboard.writeText('4441 1110 0114 4538');alert('Скопировано!')">📋 Скопировать карту</button><small>📸 Нажмите кнопку ниже, чтобы скинуть чек боту в ЛС.</small></div>
-  <button type="button" class="btn w" id="bt">💎 Купить TON</button><a class="btn g" href="https://t.me" target="_blank">📢 Более про нас</a>
+  <div class="card">
+    <small>КОЛИЧЕСТВО TON</small>
+    <input type="number" id="am" placeholder="Например: 5" oninput="calc()">
+    <small>ВАШ TON-КОШЕЛЁК</small>
+    <input type="text" id="wl" placeholder="UQ... или EQ...">
+    <div class="row"><span>К оплате:</span><span id="pr">0.00 грн</span></div>
+  </div>
+  <div id="err"></div>
+  <div class="pay" id="pb">
+    <b>💳 Оплата на карту:</b><br>
+    • Сумма: <b id="ps"></b> (<span id="pt"></span> TON)<br>
+    • Кошелёк: <small id="pw"></small>
+    <div class="num">4441 1110 0114 4538</div>
+    <small>📸 Нажмите кнопку ниже, чтобы скинуть чек боту в ЛС.</small>
+  </div>
+  <button type="button" class="btn w" id="bt" onclick="showPay()">💎 Купить TON</button>
+  <a class="btn w" id="goChat" style="display:none" href="#">📩 Перейти в чат и скинуть чек</a>
+  <a class="btn g" href="https://t.me" target="_blank">📢 Более про нас</a>
 </div>
 <script>
-const tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}
-bt.onclick=()=>{const a=+am.value,w=wl.value.trim();if(!a||a<=0)return alert('Введите TON!');if(!w)return alert('Введите кошелёк!');const t=(a*47).toFixed(2);ps.innerText=t+' грн';pt.innerText=a;pw.innerText=w;pb.style.display='block';bt.innerText='📩 Перейти в чат и скинуть чек';bt.onclick=()=>{const u='https://t.me(/\./g,'p');tg&&tg.openTelegramLink?tg.openTelegramLink(u):location.href=u;};};
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+function calc() {
+  const v = parseFloat(document.getElementById('am').value) || 0;
+  document.getElementById('pr').innerText = (v * 47).toFixed(2) + ' грн';
+}
+function showPay() {
+  const a = parseFloat(document.getElementById('am').value);
+  const w = document.getElementById('wl').value.trim();
+  const err = document.getElementById('err');
+  if (!a || a <= 0) { err.innerText = '⚠️ Введите количество TON!'; err.style.display = 'block'; return; }
+  if (!w) { err.innerText = '⚠️ Введите адрес TON-кошелька!'; err.style.display = 'block'; return; }
+  err.style.display = 'none';
+  const t = (a * 47).toFixed(2);
+  document.getElementById('ps').innerText = t + ' грн';
+  document.getElementById('pt').innerText = a;
+  document.getElementById('pw').innerText = w;
+  document.getElementById('pb').style.display = 'block';
+  document.getElementById('bt').style.display = 'none';
+  const payload = ('ton_' + a + '_' + t + '_' + w).replace(/\./g, 'p');
+  const go = document.getElementById('goChat');
+  go.href = 'https://t.me' + payload;
+  go.style.display = 'block';
+}
 </script>
 </body>
 </html>
