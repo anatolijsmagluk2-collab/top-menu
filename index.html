@@ -1,62 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<script src="https://telegram.org"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body{background:#070709;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}
+.blob{position:fixed;width:250px;height:250px;background:#fff;border-radius:50%;filter:blur(70px);opacity:.15;animation:fl 7s infinite alternate}
+.b1{top:-40px;left:-50px}.b2{bottom:-40px;right:-50px;animation-delay:2s}
+@keyframes fl{to{transform:translate(25px,-25px) scale(1.15)}}
+.box{position:relative;z-index:1;width:100%;max-width:380px;text-align:center;animation:up .5s ease}
+@keyframes up{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+.logo{width:56px;height:56px;margin-bottom:10px;animation:pl 2s infinite}
+@keyframes pl{50%{transform:scale(1.08);filter:drop-shadow(0 0 15px #fff)}}
+.rate{display:inline-block;margin:8px 0 18px;padding:6px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:20px;font-size:13px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:18px;margin-bottom:14px;text-align:left}
+input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#000;border:1px solid rgba(255,255,255,.25);color:#fff;font-size:16px;outline:none}
+.row{display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);font-weight:700}
+.btn{width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.w{background:#fff;color:#000}.g{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="box">
+  <svg class="logo" viewBox="0 0 100 100" fill="none"><path d="M50 15L82 35L50 85L18 35Z" stroke="#fff" stroke-width="5"/><path d="M50 15V85M18 35L50 52L82 35" stroke="#fff" stroke-width="4"/></svg>
+  <h2>TON EXCHANGE</h2>
+  <div class="rate" id="rt">Курс: 1 TON = 225.00 грн</div>
+  <div class="card">
+    <small>КОЛИЧЕСТВО TON</small>
+    <input type="number" id="am" placeholder="Например: 5" oninput="cc()">
+    <small>ВАШ TON-КОШЕЛЁК</small>
+    <input type="text" id="wl" placeholder="UQ... или EQ...">
+    <div class="row"><span>К оплате:</span><span id="pr">0.00 грн</span></div>
+  </div>
+  <button class="btn w" onclick="buy()">💎 Купить TON</button>
+  <button class="btn g" onclick="tgLink('https://t.me')">📢 Более про нас</button>
+</div>
 <script>
-  const tg = window.Telegram ? window.Telegram.WebApp : null;
-  if (tg) {
-    tg.ready();
-    tg.expand();
-  }
-
-  // Жёстко убираем экран загрузки через 0.8 секунды, не дожидаясь внешних запросов
-  setTimeout(() => {
-    const loader = document.getElementById('loader');
-    if (loader) {
-      loader.style.opacity = '0';
-      setTimeout(() => loader.style.display = 'none', 500);
-    }
-  }, 800);
-
-  let tonRate = 225.00;
-  document.getElementById('rateDisplay').innerText = `Курс: 1 TON = ${tonRate} грн`;
-
-  async function fetchRate() {
-    try {
-      const controller = new AbortController();
-      setTimeout(() => controller.abort(), 3000);
-      const res = await fetch('https://coingecko.com', { signal: controller.signal });
-      const data = await res.json();
-      if (data['the-open-network'] && data['the-open-network'].uah) {
-        tonRate = Math.round((data['the-open-network'].uah + 10) * 100) / 100;
-        document.getElementById('rateDisplay').innerText = `Курс: 1 TON = ${tonRate} грн`;
-        calcTotal();
-      }
-    } catch (e) {}
-  }
-  fetchRate();
-
-  function calcTotal() {
-    const amount = parseFloat(document.getElementById('tonAmount').value) || 0;
-    const total = (amount * tonRate).toFixed(2);
-    document.getElementById('totalPrice').innerText = `${total} грн`;
-  }
-
-  function buyTon() {
-    const amount = parseFloat(document.getElementById('tonAmount').value);
-    const wallet = document.getElementById('wallet').value.trim();
-    if (!amount || amount <= 0) {
-      if (tg) tg.showAlert('Введите количество TON!'); else alert('Введите количество TON!');
-      return;
-    }
-    if (!wallet) {
-      if (tg) tg.showAlert('Укажите адрес вашего TON-кошелька!'); else alert('Укажите адрес вашего TON-кошелька!');
-      return;
-    }
-    const total = (amount * tonRate).toFixed(2);
-    const payload = `ton_${amount}_${total}_${wallet}`.replace(/\./g, 'p');
-    const url = `https://t.me{payload}`;
-    if (tg) tg.openTelegramLink(url); else window.location.href = url;
-  }
-
-  function openChannel() {
-    const url = 'https://t.me';
-    if (tg) tg.openTelegramLink(url); else window.open(url, '_blank');
-  }
+const tg=window.Telegram?window.Telegram.WebApp:null;if(tg){tg.ready();tg.expand();}
+let r=225;
+fetch('https://coingecko.com').then(x=>x.json()).then(d=>{if(d['the-open-network']){r=Math.round((d['the-open-network'].uah+10)*100)/100;document.getElementById('rt').innerText=`Курс: 1 TON = ${r} грн`;cc();}}).catch(()=>{});
+function cc(){document.getElementById('pr').innerText=`${((parseFloat(document.getElementById('am').value)||0)*r).toFixed(2)} грн`;}
+function tgLink(u){if(tg)tg.openTelegramLink(u);else window.open(u,'_blank');}
+function buy(){const a=parseFloat(document.getElementById('am').value),w=document.getElementById('wl').value.trim();if(!a||a<=0)return alert('Введите TON!');if(!w)return alert('Введите кошелёк!');tgLink(`https://t.me{`ton_${a}_${(a*r).toFixed(2)}_${w}`.replace(/\./g,'p')}`);}
 </script>
+</body>
+</html>
