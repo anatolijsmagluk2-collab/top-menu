@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
 body{background:#070709;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}
-.blob{position:fixed;width:250px;height:250px;background:#fff;border-radius:50%;filter:blur(70px);opacity:.15;animation:fl 7s infinite alternate}
+.blob{position:fixed;width:250px;height:250px;background:#fff;border-radius:50%;filter:blur(70px);opacity:.15;animation:fl 7s infinite alternate;pointer-events:none}
 .b1{top:-40px;left:-50px}.b2{bottom:-40px;right:-50px;animation-delay:2s}
 @keyframes fl{to{transform:translate(25px,-25px) scale(1.15)}}
 .box{position:relative;z-index:1;width:100%;max-width:380px;text-align:center;animation:up .5s ease}
@@ -18,7 +18,7 @@ body{background:#070709;color:#fff;min-height:100vh;display:flex;align-items:cen
 .card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:18px;margin-bottom:14px;text-align:left}
 input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#000;border:1px solid rgba(255,255,255,.25);color:#fff;font-size:16px;outline:none}
 .row{display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);font-weight:700}
-.btn{width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;text-decoration:none}
 .w{background:#fff;color:#000}.g{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
 </style>
 </head>
@@ -27,7 +27,7 @@ input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0
 <div class="box">
   <svg class="logo" viewBox="0 0 100 100" fill="none"><path d="M50 15L82 35L50 85L18 35Z" stroke="#fff" stroke-width="5"/><path d="M50 15V85M18 35L50 52L82 35" stroke="#fff" stroke-width="4"/></svg>
   <h2>TON EXCHANGE</h2>
-  <div class="rate" id="rt">Курс: 1 TON = 225.00 грн</div>
+  <div class="rate" id="rt">Курс: 1 TON = 47.00 грн</div>
   <div class="card">
     <small>КОЛИЧЕСТВО TON</small>
     <input type="number" id="am" placeholder="Например: 5" oninput="cc()">
@@ -35,16 +35,27 @@ input{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0
     <input type="text" id="wl" placeholder="UQ... или EQ...">
     <div class="row"><span>К оплате:</span><span id="pr">0.00 грн</span></div>
   </div>
-  <button class="btn w" onclick="buy()">💎 Купить TON</button>
-  <button class="btn g" onclick="tgLink('https://t.me')">📢 Более про нас</button>
+  <button type="button" class="btn w" id="buyBtn">💎 Купить TON</button>
+  <a class="btn g" href="https://t.me" target="_blank">📢 Более про нас</a>
 </div>
 <script>
-const tg=window.Telegram?window.Telegram.WebApp:null;if(tg){tg.ready();tg.expand();}
-let r=225;
-fetch('https://coingecko.com').then(x=>x.json()).then(d=>{if(d['the-open-network']){r=Math.round((d['the-open-network'].uah+10)*100)/100;document.getElementById('rt').innerText=`Курс: 1 TON = ${r} грн`;cc();}}).catch(()=>{});
-function cc(){document.getElementById('pr').innerText=`${((parseFloat(document.getElementById('am').value)||0)*r).toFixed(2)} грн`;}
-function tgLink(u){if(tg)tg.openTelegramLink(u);else window.open(u,'_blank');}
-function buy(){const a=parseFloat(document.getElementById('am').value),w=document.getElementById('wl').value.trim();if(!a||a<=0)return alert('Введите TON!');if(!w)return alert('Введите кошелёк!');tgLink(`https://t.me{`ton_${a}_${(a*r).toFixed(2)}_${w}`.replace(/\./g,'p')}`);}
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const rate = 47.00;
+function cc() {
+  const v = parseFloat(document.getElementById('am').value) || 0;
+  document.getElementById('pr').innerText = (v * rate).toFixed(2) + ' грн';
+}
+document.getElementById('buyBtn').onclick = function() {
+  const a = parseFloat(document.getElementById('am').value);
+  const w = document.getElementById('wl').value.trim();
+  if (!a || a <= 0) { alert('Введите количество TON!'); return; }
+  if (!w) { alert('Укажите адрес TON-кошелька!'); return; }
+  const total = (a * rate).toFixed(2);
+  const payload = ('ton_' + a + '_' + total + '_' + w).replace(/\./g, 'p');
+  const link = 'https://t.me' + payload;
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink(link); } else { window.location.href = link; }
+};
 </script>
 </body>
 </html>
