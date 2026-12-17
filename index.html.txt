@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StickApp Emoji Studio</title>
+  <script src="https://telegram.org"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+    body { background: #0f1117; color: #fff; padding: 14px; padding-bottom: 88px; }
+    .preview-card {
+      background: linear-gradient(145deg, #1a1e29, #13161f);
+      border: 1px solid #2a3040;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    .nick-box { display: flex; flex-direction: column; gap: 5px; }
+    .nick-label { font-size: 10px; color: #8a94a6; text-transform: uppercase; letter-spacing: 0.5px; }
+    .nick-row { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; }
+    #miniPreview { width: 28px; height: 28px; }
+    #mainCanvas {
+      width: 86px; height: 86px;
+      border-radius: 14px;
+      background-image: linear-gradient(45deg, #1e222d 25%, transparent 25%), linear-gradient(-45deg, #1e222d 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1e222d 75%), linear-gradient(-45deg, transparent 75%, #1e222d 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+      border: 1px solid #353c4e;
+    }
+    .section-title { font-size: 12px; color: #9aa4b8; margin: 14px 0 8px; font-weight: 700; text-transform: uppercase; }
+    .templates {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .tpl-btn {
+      background: #1a1e29;
+      border: 2px solid #252b3b;
+      border-radius: 12px;
+      padding: 8px 4px;
+      color: #fff;
+      font-size: 11px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .tpl-btn.active { border-color: #3b82f6; background: #1e293b; }
+    .tpl-icon { font-size: 20px; }
+    input[type="text"] {
+      width: 100%; background: #1a1e29; border: 1px solid #2e3548;
+      border-radius: 12px; padding: 12px 14px; color: #fff; font-size: 15px; font-weight: 700; outline: none;
+    }
+    .fonts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .font-btn {
+      background: #1a1e29; border: 1px solid #2e3548; border-radius: 10px;
+      padding: 10px; color: #fff; font-size: 12px; cursor: pointer;
+    }
+    .font-btn.active { border-color: #3b82f6; background: #1e293b; }
+    .slider-box { background: #1a1e29; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: #cbd5e1; }
+    input[type="range"] { width: 100%; accent-color: #3b82f6; }
+    .create-btn {
+      position: fixed; bottom: 14px; left: 14px; right: 14px;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+      border: none; border-radius: 14px; padding: 15px;
+      color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); z-index: 20;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-card">
+    <div class="nick-box">
+      <span class="nick-label">Предпросмотр в нике:</span>
+      <div class="nick-row">
+        <span id="userName">Player</span>
+        <img id="miniPreview" alt="emoji" />
+      </div>
+    </div>
+    <canvas id="mainCanvas" width="100" height="100"></canvas>
+  </div>
+
+  <div class="section-title">1. Выбери шаблон (20 стилей)</div>
+  <div class="templates" id="tplGrid"></div>
+
+  <div class="section-title">2. Впиши свой текст / ник</div>
+  <input type="text" id="emojiText" value="lacuton" maxlength="8" placeholder="Например: VIP или ник" />
+
+  <div class="section-title">3. Шрифт текста</div>
+  <div class="fonts" id="fontGrid"></div>
+
+  <div class="section-title">4. Ширина и высота текста</div>
+  <div class="slider-box">
+    <div class="slider-head"><span>Ширина</span><span id="wVal">100%</span></div>
+    <input type="range" id="widthSlider" min="40" max="180" value="100" />
+  </div>
+  <div class="slider-box">
+    <div class="slider-head"><span>Высота</span><span id="hVal">100%</span></div>
+    <input type="range" id="heightSlider" min="40" max="180" value="100" />
+  </div>
+
+  <button class="create-btn" id="submitBtn">✨ СОЗДАТЬ ПРЕМИУМ СТИК</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    if (tg.initDataUnsafe?.user?.first_name) {
+      document.getElementById('userName').innerText = tg.initDataUnsafe.user.first_name;
+    }
+    const templates = [
+      { id: 1,  icon: '🐻', name: 'Мишка Сердце', tx: 50, ty: 72, color: '#000000', draw: (c) => {
+          c.fillStyle = '#ffffff'; c.strokeStyle = '#333'; c.lineWidth = 3;
+          c.beginPath(); c.arc(24, 24, 12, 0, Math.PI*2); c.fill(); c.stroke();
+          c.beginPath(); c.arc(76, 24, 12, 0, Math.PI*2); c.fill(); c.stroke();
+          c.beginPath(); c.arc(50, 36, 28, 0, Math.PI*2); c.fill(); c.stroke();
+          c.fillStyle = '#222';
+          c.beginPath(); c.arc(40, 32, 4, 0, Math.PI*2); c.arc(60, 32, 4, 0, Math.PI*2); c.fill();
+          c.beginPath(); c.ellipse(50, 41, 6, 4, 0, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#ffffff'; c.strokeStyle = '#111'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(50, 92); c.bezierCurveTo(15, 72, 18, 48, 50, 60); c.bezierCurveTo(82, 48, 85, 72, 50, 92); c.fill(); c.stroke();
+      }},
+      { id: 2,  icon: '🐇', name: 'Кролик Шар', tx: 46, ty: 72, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#d1d5db'; c.strokeStyle = '#4b5563'; c.lineWidth = 2.5;
+          c.beginPath(); c.ellipse(42, 18, 5, 15, -0.2, 0, Math.PI*2); c.fill(); c.stroke();
+          c.beginPath(); c.ellipse(34, 34, 14, 11, 0, 0, Math.PI*2); c.fill(); c.stroke();
+          c.fillStyle = '#ef4444'; c.beginPath(); c.arc(20, 35, 3, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#111827'; c.beginPath(); c.arc(46, 72, 23, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#e5e7eb'; c.beginPath(); c.ellipse(74, 68, 14, 22, -0.2, 0, Math.PI*2); c.fill(); c.stroke();
+      }},
+      { id: 3,  icon: '🐱', name: 'Кот Табличка', tx: 50, ty: 74, color: '#111111', draw: (c) => {
+          c.fillStyle = '#1f2937';
+          c.beginPath(); c.moveTo(25, 40); c.lineTo(30, 12); c.lineTo(45, 28); c.fill();
+          c.beginPath(); c.moveTo(75, 40); c.lineTo(70, 12); c.lineTo(55, 28); c.fill();
+          c.beginPath(); c.arc(50, 42, 24, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#facc15'; c.beginPath(); c.arc(41, 38, 4, 0, Math.PI*2); c.arc(59, 38, 4, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#ffffff'; c.strokeStyle = '#111'; c.lineWidth = 3;
+          c.beginPath(); c.roundRect(12, 56, 76, 34, 8); c.fill(); c.stroke();
+      }},
+      { id: 4,  icon: '😈', name: 'Демон Щит', tx: 50, ty: 68, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#991b1b';
+          c.beginPath(); c.moveTo(25, 35); c.quadraticCurveTo(15, 10, 35, 22); c.fill();
+          c.beginPath(); c.moveTo(75, 35); c.quadraticCurveTo(85, 10, 65, 22); c.fill();
+          c.fillStyle = '#18181b'; c.strokeStyle = '#ef4444'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(18, 30); c.lineTo(82, 30); c.lineTo(76, 72); c.lineTo(50, 94); c.lineTo(24, 72); c.closePath(); c.fill(); c.stroke();
+      }},
+      { id: 5,  icon: '👻', name: 'Призрак', tx: 50, ty: 65, color: '#111827', draw: (c) => {
+          c.fillStyle = '#f8fafc'; c.strokeStyle = '#64748b'; c.lineWidth = 2;
+          c.beginPath(); c.arc(50, 42, 32, Math.PI, 0); c.lineTo(82, 88); c.lineTo(66, 78); c.lineTo(50, 88); c.lineTo(34, 78); c.lineTo(18, 88); c.closePath(); c.fill(); c.stroke();
+          c.fillStyle = '#0f172a'; c.beginPath(); c.arc(38, 36, 4.5, 0, Math.PI*2); c.arc(62, 36, 4.5, 0, Math.PI*2); c.fill();
+      }},
+      { id: 6,  icon: '🐸', name: 'Лягушка Пепе', tx: 50, ty: 74, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#4ade80'; c.strokeStyle = '#166534'; c.lineWidth = 2.5;
+          c.beginPath(); c.arc(36, 26, 11, 0, Math.PI*2); c.arc(64, 26, 11, 0, Math.PI*2); c.fill(); c.stroke();
+          c.beginPath(); c.ellipse(50, 44, 30, 20, 0, 0, Math.PI*2); c.fill(); c.stroke();
+          c.fillStyle = '#fff'; c.beginPath(); c.arc(36, 26, 6, 0, Math.PI*2); c.arc(64, 26, 6, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#000'; c.beginPath(); c.arc(37, 26, 3, 0, Math.PI*2); c.arc(65, 26, 3, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#1e293b'; c.beginPath(); c.roundRect(10, 56, 80, 34, 10); c.fill();
+      }},
+      { id: 7,  icon: '🐼', name: 'Панда Плакат', tx: 50, ty: 72, color: '#000000', draw: (c) => {
+          c.fillStyle = '#111'; c.beginPath(); c.arc(24, 24, 11, 0, Math.PI*2); c.arc(76, 24, 11, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 3;
+          c.beginPath(); c.arc(50, 38, 26, 0, Math.PI*2); c.fill(); c.stroke();
+          c.fillStyle = '#111'; c.beginPath(); c.ellipse(39, 35, 6, 8, -0.3, 0, Math.PI*2); c.ellipse(61, 35, 6, 8, 0.3, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#fde047'; c.beginPath(); c.roundRect(12, 55, 76, 34, 8); c.fill(); c.stroke();
+      }},
+      { id: 8,  icon: '🦊', name: 'Лис Табличка', tx: 50, ty: 73, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#ea580c';
+          c.beginPath(); c.moveTo(22, 42); c.lineTo(25, 10); c.lineTo(44, 28); c.fill();
+          c.beginPath(); c.moveTo(78, 42); c.lineTo(75, 10); c.lineTo(56, 28); c.fill();
+          c.beginPath(); c.arc(50, 42, 24, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#1c1917'; c.strokeStyle = '#fb923c'; c.lineWidth = 2.5;
+          c.beginPath(); c.roundRect(10, 56, 80, 34, 10); c.fill(); c.stroke();
+      }},
+      { id: 9,  icon: '👽', name: 'Пришелец', tx: 50, ty: 74, color: '#4ade80', draw: (c) => {
+          c.fillStyle = '#22c55e'; c.beginPath(); c.ellipse(50, 36, 24, 28, 0, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#000';
+          c.beginPath(); c.ellipse(39, 34, 5, 9, -0.4, 0, Math.PI*2); c.ellipse(61, 34, 5, 9, 0.4, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#090d16'; c.strokeStyle = '#22c55e'; c.lineWidth = 2;
+          c.beginPath(); c.roundRect(10, 56, 80, 34, 12); c.fill(); c.stroke();
+      }},
+      { id: 10, icon: '👑', name: 'Корона Люкс', tx: 50, ty: 65, color: '#fde047', draw: (c) => {
+          c.fillStyle = '#eab308';
+          c.beginPath(); c.moveTo(24, 34); c.lineTo(28, 12); c.lineTo(40, 24); c.lineTo(50, 8); c.lineTo(60, 24); c.lineTo(72, 12); c.lineTo(76, 34); c.closePath(); c.fill();
+          c.fillStyle = '#18181b'; c.strokeStyle = '#eab308'; c.lineWidth = 3;
+          c.beginPath(); c.roundRect(10, 38, 80, 50, 14); c.fill(); c.stroke();
+      }},
+      { id: 11, icon: '💀', name: 'Череп Бейдж', tx: 50, ty: 74, color: '#000000', draw: (c) => {
+          c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(50, 34, 23, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#0f172a'; c.beginPath(); c.arc(41, 33, 5, 0, Math.PI*2); c.arc(59, 33, 5, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#ffffff'; c.strokeStyle = '#0f172a'; c.lineWidth = 3;
+          c.beginPath(); c.roundRect(10, 56, 80, 34, 6); c.fill(); c.stroke();
+      }},
+      { id: 12, icon: '☁️', name: 'Облако Тег', tx: 50, ty: 56, color: '#1e293b', draw: (c) => {
+          c.fillStyle = '#ffffff'; c.strokeStyle = '#94a3b8'; c.lineWidth = 2.5;
+          c.beginPath(); c.arc(30, 55, 20, 0, Math.PI*2); c.arc(50, 44, 24, 0, Math.PI*2); c.arc(70, 55, 20, 0, Math.PI*2);
+          c.roundRect(22, 48, 56, 28, 10); c.fill(); c.stroke();
+      }},
+      { id: 13, icon: '🔥', name: 'Огонь Плашка', tx: 50, ty: 64, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#f97316';
+          c.beginPath(); c.moveTo(50, 6); c.quadraticCurveTo(88, 40, 82, 76); c.quadraticCurveTo(50, 96, 18, 76); c.quadraticCurveTo(12, 40, 50, 6); c.fill();
+          c.fillStyle = '#1c1917'; c.beginPath(); c.roundRect(12, 46, 76, 36, 10); c.fill();
+      }},
+      { id: 14, icon: '💎', name: 'Кристалл VIP', tx: 50, ty: 56, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#0284c7'; c.strokeStyle = '#7dd3fc'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(26, 16); c.lineTo(74, 16); c.lineTo(92, 42); c.lineTo(50, 90); c.lineTo(8, 42); c.closePath(); c.fill(); c.stroke();
+      }},
+      { id: 15, icon: '⚡', name: 'Кибер Стикер', tx: 50, ty: 52, color: '#000000', draw: (c) => {
+          c.fillStyle = '#facc15'; c.strokeStyle = '#000'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(14, 20); c.lineTo(92, 14); c.lineTo(84, 82); c.lineTo(8, 76); c.closePath(); c.fill(); c.stroke();
+      }},
+      { id: 16, icon: '❤️', name: 'Красное Сердце', tx: 50, ty: 52, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#dc2626'; c.strokeStyle = '#fca5a5'; c.lineWidth = 2.5;
+          c.beginPath(); c.moveTo(50, 88); c.bezierCurveTo(6, 60, 10, 14, 50, 34); c.bezierCurveTo(90, 14, 94, 60, 50, 88); c.fill(); c.stroke();
+      }},
+      { id: 17, icon: '🖤', name: 'Черное Сердце', tx: 50, ty: 52, color: '#ffffff', draw: (c) => {
+          c.fillStyle = '#09090b'; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(50, 88); c.bezierCurveTo(6, 60, 10, 14, 50, 34); c.bezierCurveTo(90, 14, 94, 60, 50, 88); c.fill(); c.stroke();
+      }},
+      { id: 18, icon: '💬', name: 'Бабл Чат', tx: 50, ty: 48, color: '#111827', draw: (c) => {
+          c.fillStyle = '#ffffff'; c.strokeStyle = '#3b82f6'; c.lineWidth = 3;
+          c.beginPath(); c.roundRect(10, 18, 80, 58, 16); c.moveTo(28, 76); c.lineTo(18, 92); c.lineTo(44, 76); c.fill(); c.stroke();
+      }},
+      { id: 19, icon: '🎮', name: 'Геймпад Тег', tx: 50, ty: 54, color: '#38bdf8', draw: (c) => {
+          c.fillStyle = '#1e1b4b'; c.strokeStyle = '#818cf8'; c.lineWidth = 3;
+          c.beginPath(); c.roundRect(8, 26, 84, 52, 24); c.fill(); c.stroke();
+      }},
+      { id: 20, icon: '🩸', name: 'Кровавый Бейдж', tx: 50, ty: 52, color: '#ff2a2a', draw: (c) => {
+          c.fillStyle = '#140000'; c.strokeStyle = '#dc2626'; c.lineWidth = 3;
+          c.beginPath(); c.roundRect(10, 22, 80, 56, 12); c.fill(); c.stroke();
+          c.fillStyle = '#dc2626'; c.beginPath(); c.arc(26, 84, 4, 0, Math.PI*2); c.arc(70, 86, 5, 0, Math.PI*2); c.fill();
+      }}
+    ];
+
+    const fonts = [
+      { id: 'Montserrat', name: 'Жирный' },
+      { id: 'Cinzel', name: 'Готика' },
+      { id: 'Press Start 2P', name: 'Пиксель' },
+      { id: 'Rubik Wet Paint', name: 'Гранж' }
+    ];
+
+    let state = { tpl: templates[0], font: fonts[0].id, text: 'lacuton', w: 1.0, h: 1.0 };
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function render() {
+      ctx.clearRect(0, 0, 100, 100);
+      ctx.save();
+      state.tpl.draw(ctx);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(state.tpl.tx, state.tpl.ty);
+      ctx.scale(state.w, state.h);
+      ctx.font = `900 18px "${state.font}", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = state.tpl.color;
+      ctx.fillText(state.text || ' ', 0, 0);
+      ctx.restore();
+
+      document.getElementById('miniPreview').src = canvas.toDataURL('image/png');
+    }
+
+    const tplGrid = document.getElementById('tplGrid');
+    templates.forEach((t, idx) => {
+      const btn = document.createElement('div');
+      btn.className = 'tpl-btn' + (idx === 0 ? ' active' : '');
+      btn.innerHTML = `<span class="tpl-icon">${t.icon}</span><span>${t.name}</span>`;
+      btn.onclick = () => {
+        document.querySelectorAll('.tpl-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.tpl = t;
+        render();
+      };
+      tplGrid.appendChild(btn);
+    });
+
+    const fontGrid = document.getElementById('fontGrid');
+    fonts.forEach((f, idx) => {
+      const btn = document.createElement('div');
+      btn.className = 'font-btn' + (idx === 0 ? ' active' : '');
+      btn.style.fontFamily = f.id;
+      btn.innerText = f.name;
+      btn.onclick = () => {
+        document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.font = f.id;
+        render();
+      };
+      fontGrid.appendChild(btn);
+    });
+
+    document.getElementById('emojiText').oninput = (e) => { state.text = e.target.value; render(); };
+    document.getElementById('widthSlider').oninput = (e) => { state.w = e.target.value / 100; document.getElementById('wVal').innerText = e.target.value + '%'; render(); };
+    document.getElementById('heightSlider').oninput = (e) => { state.h = e.target.value / 100; document.getElementById('hVal').innerText = e.target.value + '%'; render(); };
+
+    document.getElementById('submitBtn').onclick = () => {
+      tg.sendData(JSON.stringify({ image: canvas.toDataURL('image/png') }));
+    };
+
+    document.fonts.ready.then(render);
+  </script>
+</body>
+</html>
